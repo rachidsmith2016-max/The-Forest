@@ -206,9 +206,23 @@ const CFG={master:.9,music:.55,sfx:.9,voice:1,bright:1,sens:1,quality:1,subs:tru
 try{const s=JSON.parse(localStorage.getItem('forest.cfg')||'null');if(s)Object.assign(CFG,s);}catch(e){}
 function cfgSave(){try{localStorage.setItem('forest.cfg',JSON.stringify(CFG));}catch(e){}}
 
-let renderer;
-try{renderer=new T.WebGLRenderer({canvas:$('gl'),antialias:false,powerPreference:'high-performance'});}
-catch(e){$('nogl').hidden=false;return;}
+let renderer,glErr='';
+(function(){
+  const tries=[{antialias:false,powerPreference:'high-performance'},{antialias:false},{antialias:false,alpha:false,stencil:false,depth:true,precision:'mediump'},{}];
+  for(let i=0;i<tries.length&&!renderer;i++){
+    try{
+      /* a canvas that failed once can stay unusable, so each retry gets a fresh canvas */
+      let cv=$('gl');
+      if(i>0){const n=cv.cloneNode(false);cv.parentNode.replaceChild(n,cv);cv=n;}
+      renderer=new T.WebGLRenderer(Object.assign({canvas:cv},tries[i]));
+    }catch(e){glErr=String(e&&e.message||e);renderer=null;}
+  }
+})();
+if(!renderer){
+  const n=$('nogl');n.hidden=false;
+  n.textContent='This device could not start 3D graphics. Close other Chrome tabs, then fully close and reopen Chrome and try again. Detail: '+(glErr||'no WebGL context')+(window.WebGLRenderingContext?'':' (WebGL is not available in this browser)');
+  return;
+}
 const PRS=[0.7,1,Math.min(window.devicePixelRatio||1,1.6)];
 function applyQuality(){renderer.setPixelRatio(PRS[CFG.quality]||1);renderer.setSize(innerWidth,innerHeight,false);}
 applyQuality();
