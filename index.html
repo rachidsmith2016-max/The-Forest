@@ -1208,8 +1208,9 @@ let VO=[];
 function loadVoices(){try{VO=speechSynthesis.getVoices()||[];}catch(e){VO=[];}}
 if(window.speechSynthesis){loadVoices();try{speechSynthesis.onvoiceschanged=()=>{loadVoices();try{buildVoiceOptions();}catch(e){}};}catch(e){}}
 const VSET={elias:{p:.9,r:1.0,g:'m',c:'#dcd8ca',n:'Diablo'},tomas:{p:.55,r:.85,g:'m',c:'#d8c08a',n:'Tomas'},ghost:{p:.02,r:.6,g:'f',c:'#b9d9e6',n:'Maren'},radio:{p:1.1,r:1.1,g:'f',c:'#93a19f',n:'Radio'}};
-const FEM_RX=/female|woman|zira|samantha|susan|hazel|karen|moira|tessa|fiona|serena|victoria|jenny|aria|emma|amy|joanna|salli|kimberly|laila|hoda|-(tpf|tpc|sfg|iob|iog|afs|enb)-/i;
-const MALE_RX=/\bmale\b|david|mark|daniel|george|alex|fred|ryan|guy|james|thomas|rishi|aaron|arthur|gordon|oliver|matthew|tarik|maged|naayf|-(iol|iom|tpd|rjs|sfm|ard|gba|gbb)-/i;
+const FEM_RX=/female|woman|-(gba|gbc|gbg|fis|aua|auc)-|zira|samantha|susan|hazel|karen|moira|tessa|fiona|serena|victoria|jenny|aria|emma|amy|joanna|salli|kimberly|laila|hoda|-(tpf|tpc|sfg|iob|iog|afs|enb)-/i;
+const MALE_RX=/\bmale\b|david|mark|daniel|george|alex|fred|ryan|guy|james|thomas|rishi|aaron|arthur|gordon|oliver|matthew|tarik|maged|naayf|-(iol|iom|tpd|rjs|gbb|gbd|aub|aud|ard|sfm|ena)-/i;
+function voiceGender(v){const n=v.name+' '+v.voiceURI;if(FEM_RX.test(n))return 'f';if(MALE_RX.test(n))return 'm';return '?';}
 function voiceList(){const re=CFG.lang==='ar'?/^ar/i:/^en/i;return VO.filter(v=>re.test(v.lang));}
 function scoreVoice(v,wantF){
   const n=v.name+' '+v.voiceURI,isF=FEM_RX.test(n),isM=MALE_RX.test(n)&&!isF;let s=0;
@@ -1243,7 +1244,7 @@ function speakNow(who,text,my){
       const fin=()=>{if(!done){done=true;setTimeout(next,i>=chunks.length?200:90);}};
       try{
         const u=new SpeechSynthesisUtterance(part);
-        u.pitch=clamp(vs.p,0,2);u.rate=vs.r;u.volume=clamp(vol*(who==='radio'?.85:1),0,1);
+        let pt=vs.p;if(who==='elias'||who==='tomas'){const gd=v?voiceGender(v):'?';if(gd!=='m')pt=Math.min(pt,.58);}u.pitch=clamp(pt,0,2);u.rate=vs.r;u.volume=clamp(vol*(who==='radio'?.85:1),0,1);
         if(v){u.voice=v;u.lang=v.lang;}else u.lang=CFG.lang==='ar'?'ar-SA':'en-US';
         u.onstart=()=>{started=true;};u.onend=fin;u.onerror=()=>setTimeout(fin,300);
         speechSynthesis.speak(u);
@@ -1445,7 +1446,7 @@ function buildVoiceOptions(){
     const sel=$(p[0]);if(!sel)return;
     sel.innerHTML='';
     const o0=document.createElement('option');o0.value='';o0.textContent=_('Auto (best match)');sel.appendChild(o0);
-    list.forEach(v=>{const o=document.createElement('option');o.value=v.voiceURI;o.textContent=v.name+' ('+v.lang+')';sel.appendChild(o);});
+    list.forEach(v=>{const o=document.createElement('option');o.value=v.voiceURI;o.textContent=(voiceGender(v)==='m'?'♂ ':voiceGender(v)==='f'?'♀ ':'')+v.name+' ('+v.lang+')';sel.appendChild(o);});
     sel.value=(CFG[p[1]]&&list.some(v=>v.voiceURI===CFG[p[1]]))?CFG[p[1]]:'';
   });
 }
