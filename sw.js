@@ -1,10 +1,12 @@
 /* The Forest offline cache */
-const VER='forest-v6';
+const VER='forest-v7';
 const LOCAL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png'];
-const REMOTE=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'];
+const MODELS=['./ghost.glb','./hand_L.glb','./hand_R.glb'];
+const REMOTE=['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VER).then(async c=>{
     await c.addAll(LOCAL);
+    for(const u of MODELS){try{await c.add(u);}catch(_){}}
     for(const u of REMOTE){try{await c.add(new Request(u,{mode:'no-cors'}));}catch(_){}}
   }).then(()=>self.skipWaiting()));
 });
