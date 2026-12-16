@@ -2190,7 +2190,7 @@ function toPhong(root){
     o.material=m;
   });
 }
-function nodeOf(gl,name){if(!gl)return null;const o=gl.scene.getObjectByName(name);return o||null;}
+function nodeOf(gl,name){if(!gl||!gl.scene||!gl.scene.getObjectByName)return null;const o=gl.scene.getObjectByName(name);return o||null;}
 function inst(gl,name){const o=nodeOf(gl,name);if(!o)return null;const c=o.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);c.traverse(m=>{if(m.isMesh)m.frustumCulled=true;});return c;}
 function putModel(par,m,x,y,z,ry,s){if(!m)return null;m.position.set(x,y,z);m.rotation.y=ry||0;if(s){if(typeof s==='number')m.scale.setScalar(s);else m.scale.set(s[0],s[1],s[2]);}par.add(m);return m;}
 function hideBox(par,x0,x1,y0,y1,z0,z1){let n=0;par.children.forEach(c=>{const p=c.position;if(p.x>=x0&&p.x<=x1&&p.y>=y0&&p.y<=y1&&p.z>=z0&&p.z<=z1&&c.visible!==false){c.visible=false;n++;}});return n;}
@@ -2549,19 +2549,20 @@ function rigAnim(dt){
 function handAnimRig(dt){if(RIG.ok){try{rigAnim(dt);return true;}catch(e){RIG.ok=false;HD.R.visible=true;HD.L.visible=true;if(RIG.fl)RIG.fl.visible=false;}}return false;}
 
 /* ---------- loader ---------- */
-function loadModels(){
+function loadModels(){setTimeout(()=>{try{loadModels2();}catch(e){showErr('load: '+(e&&e.message));}},60);}
+function loadModels2(){
   if(!T.GLTFLoader)return;
   const tex={};
   Promise.all([
     loadGLB('cabin.glb'),loadGLB('items.glb'),loadGLB('forest.glb'),loadGLB('car.glb'),loadGLB('shed.glb'),loadGLB('ghost.glb'),loadGLB('hands.glb'),
     loadTex('wall.jpg',true,1,1),loadTex('photo_couple.jpg'),loadTex('photo_sisters.jpg'),loadTex('ground1.jpg',true),loadTex('ground2.jpg',true),loadTex('road.jpg',true),loadTex('moon.jpg')
-  ]).catch(()=>[]).then(r=>{
+  ]).catch(()=>[]).then(r=>{try{
     if(!r||!r.length)return;
     const [cab,items,fg,car,shed,gh,hd,wall,couple,sisters,g1,g2,road,moon]=r;
     Object.assign(tex,{wall,couple,sisters,g1,g2,road,moon});
     [cab,items,fg].forEach(g=>{if(g)toPhong(g.scene);});
     ITEMS_GL=items;
-    const step=(fn)=>{try{fn();}catch(e){}};
+    let nerr=0;const step=(fn,nm)=>{try{fn();}catch(e){if(nerr++<2)showErr('asset step: '+(e&&e.message)+' @'+String(fn).slice(6,40));}};
     step(()=>buildGround(tex));
     step(()=>buildCabin(cab,tex));
     step(()=>{if(items)placePages(items);});
@@ -2573,7 +2574,7 @@ function loadModels(){
     step(()=>buildHands(hd,items));
     step(()=>{KP.forEach((k,i)=>{k.g.visible=S.stage===ST.KEEPS&&!S.keeps[i];});});
     window.__assets={cab:!!cab,items:!!items,fg:!!fg,car:!!car,shed:!!shed,gh:!!gh,hd:!!hd,rig:RIG.ok};
-  });
+  }catch(e){showErr('assets: '+(e&&e.message));}});
 }
 /* ================= main loop ================= */
 const useBtn=$('useBtn');
