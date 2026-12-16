@@ -403,6 +403,7 @@ function hitTree(x,z,r){
 
 /* ---------- forest: instanced pines, dead trees, bushes, rocks ---------- */
 const dummy=new T.Object3D(),tmpC=new T.Color();
+const PROCF=[],FT={trees:[]};
 function inst(geo,mat,n){const m=new T.InstancedMesh(geo,mat,n);m.frustumCulled=false;scene.add(m);return m;}
 (function(){
   const trees=[];let tries=0;
@@ -413,18 +414,20 @@ function inst(geo,mat,n){const m=new T.InstancedMesh(geo,mat,n);m.frustumCulled=
     const s=0.75+R()*0.85,o={x:x,z:z,s:s,r:0.34*s+0.06,rot:R()*TAU};
     trees.push(o);gadd(o);
   }
+  FT.trees=trees;
   const trunkG=new T.CylinderGeometry(0.15,0.29,7.5,7);trunkG.translate(0,3.75,0);
   const cone=(rad,h,base)=>{const g=new T.ConeGeometry(rad,h,8);g.translate(0,base+h/2,0);return g;};
   const leaf=M({map:texNeedle,color:0xffffff});
   const meshes=[inst(trunkG,M({map:texBark,color:0x9a8a78}),trees.length),
     inst(cone(2.5,5.2,2.2),leaf,trees.length),inst(cone(1.9,4.6,4.8),leaf,trees.length),inst(cone(1.2,3.8,7.2),leaf,trees.length)];
+  meshes.forEach(m=>PROCF.push(m));
   trees.forEach((t,i)=>{
     dummy.position.set(t.x,hgt(t.x,t.z)-0.15,t.z);dummy.rotation.set((R()-.5)*.04,t.rot,(R()-.5)*.04);dummy.scale.set(t.s,t.s*(0.9+R()*0.3),t.s);dummy.updateMatrix();
     tmpC.setHSL(0.36+(R()-.5)*0.05,0.38,0.12+R()*0.07);
     for(let k=0;k<4;k++){meshes[k].setMatrixAt(i,dummy.matrix);if(k>0)meshes[k].setColorAt(i,tmpC);}
   });
   const bg=new T.IcosahedronGeometry(0.7,0);bg.scale(1.2,0.7,1.2);
-  const bushes=inst(bg,M({map:texNeedle,color:0xffffff}),700);
+  const bushes=inst(bg,M({map:texNeedle,color:0xffffff}),700);PROCF.push(bushes);
   for(let i=0,n=0;n<700&&i<4000;i++){
     const x=(R()-.5)*292,z=(R()-.5)*292;if(blocked(x,z))continue;
     const s=0.6+R()*1.1;dummy.position.set(x,hgt(x,z)+0.18*s,z);dummy.rotation.set(0,R()*TAU,0);dummy.scale.set(s,s,s);dummy.updateMatrix();
@@ -437,7 +440,7 @@ function inst(geo,mat,n){const m=new T.InstancedMesh(geo,mat,n);m.frustumCulled=
     rocks.setMatrixAt(n,dummy.matrix);n++;
   }
   const fg=new T.CylinderGeometry(0.22,0.27,3.4,7);fg.rotateZ(Math.PI/2);
-  const falls=inst(fg,M({map:texBark,color:0x8a7a68}),28);
+  const falls=inst(fg,M({map:texBark,color:0x8a7a68}),28);PROCF.push(falls);
   for(let i=0,n=0;n<28&&i<2000;i++){
     const x=(R()-.5)*280,z=(R()-.5)*280;if(blocked(x,z)||nearTree(x,z,1.5))continue;
     dummy.position.set(x,hgt(x,z)+0.2,z);dummy.rotation.set(0,R()*TAU,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
@@ -458,7 +461,7 @@ function inst(geo,mat,n){const m=new T.InstancedMesh(geo,mat,n);m.frustumCulled=
       br.position.set(Math.cos(a)*len*0.4*Math.sin(tilt),y+len*0.3,Math.sin(a)*len*0.4*Math.sin(tilt));
       br.rotation.set(Math.sin(a)*tilt,0,-Math.cos(a)*tilt);g.add(br);
     }
-    scene.add(g);gadd({x:x,z:z,r:0.4});
+    scene.add(g);PROCF.push(g);gadd({x:x,z:z,r:0.4});
   });
 })();
 
@@ -488,7 +491,7 @@ const MIST=[];
     const G2=new T.BufferGeometry();G2.setAttribute('position',new T.Float32BufferAttribute(pos,3));G2.setAttribute('uv',new T.Float32BufferAttribute(uv,2));G2.setIndex(idx);G2.computeVertexNormals();return G2;
   }
   function scatter(geo,tex,n,spread,hlo,hi,hue){
-    const m=new T.InstancedMesh(geo,new T.MeshPhongMaterial({map:tex,alphaTest:.45,side:T.DoubleSide,specular:0x000000,color:0xffffff}),n);m.frustumCulled=false;scene.add(m);
+    const m=new T.InstancedMesh(geo,new T.MeshPhongMaterial({map:tex,alphaTest:.45,side:T.DoubleSide,specular:0x000000,color:0xffffff}),n);m.frustumCulled=false;scene.add(m);PROCF.push(m);
     for(let i=0,k=0;k<n&&i<n*6;i++){
       const near=R()<.45,sp=near?60:spread,x=(R()-.5)*sp*2,z=(R()-.5)*sp*2;
       if(Math.abs(x)>140||Math.abs(z)>140||blocked(x,z)||nearTree(x,z,.5))continue;
@@ -506,7 +509,7 @@ const MIST=[];
     const h=.3+R()*.5,r=.22+R()*.2,g=new T.Group();g.position.set(x,hgt(x,z),z);
     const st=new T.Mesh(new T.CylinderGeometry(r*.85,r,h,8),stm);st.position.y=h/2;g.add(st);
     const tp=new T.Mesh(new T.CircleGeometry(r*.85,8),top);tp.rotation.x=-Math.PI/2;tp.position.y=h+.005;g.add(tp);
-    scene.add(g);gadd({x:x,z:z,r:r});k++;
+    scene.add(g);PROCF.push(g);gadd({x:x,z:z,r:r});k++;
   }
   /* stick effigies, the kind of thing someone builds to keep something out */
   const sk=M({map:texBark,color:0x6a5a48}),cl=M({color:0x8a8478});
@@ -536,6 +539,7 @@ function mistUpdate(dt){
   for(const m of MIST){m.ph+=dt*.08;m.s.position.x=m.x+Math.sin(m.ph)*5;m.s.position.z=m.z+Math.cos(m.ph*.8)*4;}
 }
 Object.assign(AR,{"Diablo": "ديابلو", "Tomas": "توماس", "Maren": "مارين", "Radio": "الراديو", "Prologue": "المقدمة", "Go inside the cabin.": "ادخل الكوخ.", "The door is under the porch roof.": "الباب تحت سقف الشرفة.", "Chapter I · Arrival": "الفصل الأول · الوصول", "Inspect the fireplace.": "افحص المدفأة.", "Right side of the main room.": "الجهة اليمنى من الغرفة الرئيسية.", "Collect firewood": "اجمع الحطب", "Look for logs between the trees.": "ابحث عن جذوع بين الأشجار.", "Bring the wood back to the cabin.": "أعد الحطب إلى الكوخ.", "Light the fire.": "أشعل النار.", "Use the fireplace.": "استخدم المدفأة.", "Find something to eat.": "ابحث عن شيء تأكله.", "Try the storage shelves, north-east corner.": "جرّب رفوف التخزين، الزاوية الشمالية الشرقية.", "Heat the beans on the stove.": "سخّن الفاصولياء على الموقد.", "The stove is in the kitchen corner.": "الموقد في ركن المطبخ.", "Get some rest.": "احصل على قسط من الراحة.", "The bed is in the room on the left.": "السرير في الغرفة على اليسار.", "Chapter II · The first night": "الفصل الثاني · الليلة الأولى", "Check the windows": "تفقّد النوافذ", "Use the flashlight. Something is outside.": "استخدم المصباح. هناك شيء في الخارج.", "Go back to bed.": "عد إلى السرير.", "Chapter II · Morning": "الفصل الثاني · الصباح", "Look around the cabin.": "انظر حول الكوخ.", "Something feels different.": "ثمة شيء مختلف.", "Step outside.": "اخرج إلى الخارج.", "Look for tracks.": "ابحث عن آثار الأقدام.", "Chapter III · The woman": "الفصل الثالث · المرأة", "Follow the tracks.": "اتبع الآثار.", "He told you not to.": "لقد حذّرك من ذلك.", "Chapter IV · What he left behind": "الفصل الرابع · ما تركه خلفه", "Find the pages of the journal": "اعثر على صفحات المذكرات", "Search the cabin: the wardrobe, the bedroom wall, the table, the bathroom, the couch.": "فتّش الكوخ: الخزانة، جدار غرفة النوم، الطاولة، الحمام، الأريكة.", "Chapter V · What he kept": "الفصل الخامس · ما احتفظ به", "Find Maren’s belongings in the forest": "اعثر على أغراض مارين في الغابة", "Pale lights in the dark mark them. Something is following you.": "أضواء شاحبة في العتمة تدلّ عليها. شيء ما يتبعك.", "Go back to the cabin.": "عد إلى الكوخ.", "The old radio is humming.": "الراديو القديم يُصدر طنيناً.", "Chapter VI · No way out": "الفصل السادس · لا مخرج", "Take the shovel from the shed.": "خذ المجرفة من المخزن.", "Under the green tarp, west of the car.": "تحت القماش الأخضر، غرب السيارة.", "Try to leave.": "حاول المغادرة.", "The car is parked on the road.": "السيارة واقفة على الطريق.", "Get inside.": "ادخل.", "The porch light is on.": "ضوء الشرفة مضاء.", "Chapter VII · The pine": "الفصل السابع · الصنوبرة", "Follow Maren.": "اتبع مارين.", "Stay close to the light between the trees.": "ابقَ قريباً من الضوء بين الأشجار.", "Clear the branches.": "أزل الأغصان.", "Something is buried under the brush.": "شيء مدفون تحت الأغصان.", "Dig": "احفر", "Tap Dig again and again.": "اضغط «احفر» مراراً وتكراراً.", "Chapter VIII · The truth": "الفصل الثامن · الحقيقة", "Say her name.": "انطق اسمها.", "Epilogue": "الخاتمة", "ahead": "أمامك", "behind you": "خلفك", "to your right": "على يمينك", "to your left": "على يسارك", "m": "م", "Nearest log": "أقرب جذع", "Nearest belonging": "أقرب غرض", "Okay. Let's get a fire going.": "حسناً. لنُشعل النار.", "I have been waiting for you.": "كنتُ أنتظرك.", "Autosave": "حفظ تلقائي", "Slot": "خانة", "Empty": "فارغ", "…flood watch for the northern valley until morning. Drivers are urged to avoid the back roads.": "…تحذير من الفيضانات في الوادي الشمالي حتى الصباح. يُنصح السائقون بتجنّب الطرق الفرعية.", "Back roads. Of course.": "طرق فرعية. طبعاً.", "Eleven hours from the city, and nobody asked where I was going.": "إحدى عشرة ساعة من المدينة، ولم يسألني أحد إلى أين أذهب.", "A cabin I’ve never seen, from an uncle I met twice.": "كوخ لم أره قط، من عمٍّ التقيته مرتين.", "Why would you leave it to me, Tomas?": "لماذا تتركه لي أنا يا توماس؟", "Come on. Come on…": "هيا. هيا…", "No. Not now. Not out here.": "لا. ليس الآن. ليس هنا.", "Battery is fine. Fuel is fine. It simply stopped.": "البطارية سليمة. الوقود سليم. لقد توقفت فحسب.", "Great. Now I’m hearing things.": "رائع. الآن صرتُ أسمع أصواتاً.", "Tomas wrote one line in his letter. “Don’t leave the porch light on. Don’t follow the tracks. And forgive me.”": "كتب توماس سطراً واحداً في رسالته. «لا تترك ضوء الشرفة مضاءً. لا تتبع الآثار. وسامحني.»", "Forgive you for what?": "أسامحك على ماذا؟", "Hello? Tomas?": "مرحباً؟ توماس؟", "Nobody. Of course. Door, wood, fire, sleep. One thing at a time.": "لا أحد. طبعاً. الباب، الحطب، النار، النوم. شيء واحد في كل مرة.", "…Something moved.": "…شيء ما تحرّك.", "Hello? Are you lost out here?": "مرحباً؟ هل أنتِ تائهة هنا؟", "Not lost.": "لستُ تائهة.", "Okay. Tired. That’s all this is.": "حسناً. تعب. هذا كل ما في الأمر.", "Warm food. A warm room. For the first time in months it is quiet.": "طعام دافئ. غرفة دافئة. للمرة الأولى منذ شهور، الهدوء يعمّ المكان.", "I’ll close my eyes. Just for a minute.": "سأغمض عينيّ. لدقيقة فقط.", "You came back.": "لقد عدتَ.", "Do not let him lie to you again.": "لا تدعه يكذب عليك مرة أخرى.", "Count the steps, Diablo. Count them, and you will know where I am.": "عُدّ الخطوات يا ديابلو. عُدّها وستعرف أين أنا.", "Chapter II": "الفصل الثاني", "The First Night": "الليلة الأولى", "Something woke me.": "شيء ما أيقظني.", "Pitch black. The torch button is bottom right.": "ظلام دامس. زر المصباح في أسفل اليمين.", "Morning": "الصباح", "Daylight. I actually slept.": "ضوء النهار. لقد نمتُ فعلاً.", "The front door is open. I locked it. I know I locked it.": "الباب الأمامي مفتوح. أقفلته. أعرف أنني أقفلته.", "Hey! Wait!": "مهلاً! انتظري!", "He told you not to follow.": "لقد حذّرك من أن تتبع.", "Who told me? What do you want from me?": "من حذّرني؟ ماذا تريدين مني؟", "He hid me well. Read what he would not say.": "لقد أخفاني جيداً. اقرأ ما لم يجرؤ على قوله.", "Read what? Everything he left is in the cabin.": "أقرأ ماذا؟ كل ما تركه موجود في الكوخ.", "Maren Hale. Tomas’s wife. Not a stranger. His wife.": "مارين هيل. زوجة توماس. ليست غريبة. زوجته.", "There was never any accident. He locked her in that cellar, and let the whole world believe she left.": "لم يكن هناك أي حادث قط. حبسها في ذلك القبو، وترك العالم كله يصدّق أنها رحلت.", "Lena. That’s my mother’s name.": "لينا. هذا اسم أمي.", "Tomas, what did you do?": "توماس، ماذا فعلتَ؟", "Not everything is written down.": "ليس كل شيء مكتوباً.", "Look for what he kept of me.": "ابحث عمّا احتفظ به مني.", "I didn’t agree to any of this.": "لم أوافق على أيٍّ من هذا.", "Good evening from Valley Radio, the voice of the northern forests. Tonight: rain, heavy at times.": "مساء الخير من إذاعة الوادي، صوت الغابات الشمالية. الليلة: أمطار، غزيرة أحياناً.", "In local news, the search for Maren Hale has been officially closed, twenty years after she was last seen.": "في الأخبار المحلية، أُغلق رسمياً البحث عن مارين هيل، بعد عشرين عاماً على آخر مرة شوهدت فيها.", "Her husband, Tomas Hale, told police that she left him in the night, and took the road out.": "وقال زوجها توماس هيل للشرطة إنها تركته في الليل وسلكت الطريق خارجاً.", "But nobody ever leaves by that road, Diablo.": "لكن لا أحد يغادر عبر ذلك الطريق أبداً يا ديابلو.", "Turn it off. How does it know my name?": "أطفئه. كيف يعرف اسمي؟", "Stay tuned for our next song. It is called: Dig.": "ابقوا معنا لأغنيتنا القادمة. اسمها: احفر.", "He kept the radio on, so I would not be alone down there.": "أبقى الراديو يعمل، كي لا أكون وحدي هناك في الأسفل.", "Dig. The shed has a shovel. I don’t want to do this, but I don’t think I get to say no.": "احفر. في المخزن مجرفة. لا أريد فعل هذا، لكن أظن أنه ليس لي أن أرفض.", "I don’t owe him a grave. I’m leaving.": "لا أدين له بقبر. سأرحل.", "Drive. Past the trees, past the road I came in on.": "قُد. تجاوز الأشجار، تجاوز الطريق الذي دخلتُ منه.", "This was a straight road. I came in on a straight road.": "كان هذا طريقاً مستقيماً. دخلتُ عبر طريق مستقيم.", "Why is the fog so thick? I can’t see the…": "لماذا الضباب كثيف هكذا؟ لا أستطيع رؤية…", "…the forest keeps what is hidden…": "…الغابة تحفظ ما هو مخفيّ…", "That’s the cabin. That’s the same bend. The same fallen tree.": "هذا هو الكوخ. هذا هو المنعطف نفسه. الشجرة الساقطة نفسها.", "I drove for an hour. How is it still there?": "قدتُ ساعة كاملة. كيف لا يزال هناك؟", "Because you are not finished.": "لأنك لم تنتهِ بعد.", "The door. I didn’t touch it.": "الباب. لم ألمسه.", "Maren.": "مارين.", "You read what he wrote.": "لقد قرأتَ ما كتبه.", "Then you know where I am.": "إذن أنت تعرف أين أنا.", "I can’t stay in here with you. Tell me what you want.": "لا أستطيع البقاء هنا معك. أخبريني ماذا تريدين.", "Come.": "تعال.", "She wants me to follow her. I don’t think I’ve a choice.": "تريدني أن أتبعها. لا أظن أن لديّ خياراً.", "The brush was piled here on purpose. Stones in a ring.": "الأغصان كُدّست هنا عمداً. أحجار في حلقة.", "And the cross. Face down under the roots. Tomas hid it here.": "والصليب. مقلوب على وجهه تحت الجذور. توماس أخفاه هنا.", "Twenty winters. Nobody looked.": "عشرون شتاءً. لم يبحث أحد.", "I’m here now, Maren.": "أنا هنا الآن يا مارين.", "Something is down here. A locket, on a chain.": "ثمة شيء هنا. قلادة على سلسلة.", "“M and L. Always.” Lena. My mother wears the other half of this. She’s worn it my whole life.": "«م و ل. دائماً.» لينا. أمي ترتدي النصف الآخر من هذه. ارتدته طوال حياتي.", "Maren was my aunt.": "مارين كانت خالتي.", "Do not put it down.": "لا تُنزلها.", "My name was Maren Hale.": "كان اسمي مارين هيل.", "I married the man who owned this cabin. He was kind, at first.": "تزوجتُ الرجل الذي يملك هذا الكوخ. كان لطيفاً في البداية.", "In the autumn I told him I was leaving. He said nobody leaves the forest.": "في الخريف أخبرته أنني راحلة. قال إن لا أحد يغادر الغابة.", "He locked the cellar door. Seventy-one days. I counted every one.": "أقفل باب القبو. واحداً وسبعين يوماً. عددتُ كل يوم منها.", "When I stopped asking for the sun, he stopped coming down.": "حين توقفتُ عن طلب الشمس، توقف هو عن النزول.", "He carried me out here, and turned my cross to the earth, so I would never find my way home.": "حملني إلى هنا، وقلب صليبي نحو التراب، كي لا أجد طريقي إلى البيت أبداً.", "Why does the forest keep me here?": "لماذا تبقيني الغابة هنا؟", "The forest remembers. It kept him on that road. It keeps everyone who tries to leave.": "الغابة تتذكّر. أبقته على ذلك الطريق. وتُبقي كل من يحاول المغادرة.", "I never wanted to hurt you. I wanted to be found.": "لم أرد أن أؤذيك قط. أردتُ أن يُعثر عليّ.", "Why me?": "لماذا أنا؟", "Lena is my sister. Lena is your mother. She called you Diablo, her little devil, because you never slept.": "لينا أختي. لينا أمك. كانت تناديك ديابلو، شيطانها الصغير، لأنك لم تكن تنام.", "Tomas wrote to you every winter. You were the only one who wrote back.": "كتب لك توماس كل شتاء. كنتَ الوحيد الذي رد عليه.", "He could not carry me alone. So he gave me to you.": "لم يستطع أن يحملني وحده. فأعطاني لك.", "My mother has been looking for you her whole life.": "أمي تبحث عنكِ طوال حياتها.", "Then take me home to her.": "إذن خذني إليها إلى البيت.", "I will. I promise.": "سأفعل. أعدكِ.", "Say my name, and let me go.": "انطق اسمي، ودعني أرحل.", "Maren Hale.": "مارين هيل.", "Thank you.": "شكراً لك.", "I’ll take you home to my mother. You won’t be hidden again.": "سآخذكِ إلى أمي في البيت. لن تُخفَي مرة أخرى.", "The rain has stopped.": "توقف المطر.", "Maren Hale was found.": "عُثر على مارين هيل.", "Journal page · 1 of 5": "صفحة من المذكرات · 1 من 5", "October. Maren says she is leaving in the spring. She has been writing to her sister Lena. I found the letters in the stove. She thinks I burned them. I read every one first.": "أكتوبر. مارين تقول إنها سترحل في الربيع. كانت تكتب إلى أختها لينا. وجدتُ الرسائل في الموقد. تظن أنني أحرقتها. قرأتُ كل واحدة منها أولاً.", "Journal page · 2 of 5": "صفحة من المذكرات · 2 من 5", "November. I put a lock on the cellar door and told her it was for the storms. She laughed the first week. By the second she stopped. I bring her bread. I leave the radio on so she has a voice. She asks me about the sun.": "نوفمبر. وضعتُ قفلاً على باب القبو وأخبرتها أنه بسبب العواصف. ضحكت في الأسبوع الأول. وفي الثاني توقفت. أحضر لها الخبز. وأترك الراديو يعمل كي يكون لها صوت. تسألني عن الشمس.", "Journal page · 3 of 5": "صفحة من المذكرات · 3 من 5", "Diablo. You are the only one who wrote back. Do not leave the porch light on. Do not follow the tracks. Dig under the split pine and take her home to Lena. I could not. Forgive me. T.": "ديابلو. أنتَ الوحيد الذي رد عليّ. لا تترك ضوء الشرفة مضاءً. لا تتبع الآثار. احفر تحت الصنوبرة المشقوقة وخذها إلى البيت عند لينا. لم أستطع أنا. سامحني. ت.", "Journal page · 4 of 5": "صفحة من المذكرات · 4 من 5", "January. She stopped asking about the sun. She stopped asking anything. Now something walks around the cabin at night and counts its steps. In the morning the porch light is on, and I never touch it.": "يناير. توقفت عن السؤال عن الشمس. توقفت عن السؤال عن أي شيء. الآن يمشي شيء ما حول الكوخ ليلاً ويعدّ خطواته. وفي الصباح يكون ضوء الشرفة مضاءً، وأنا لا ألمسه أبداً.", "Journal page · 5 of 5": "صفحة من المذكرات · 5 من 5", "Spring. I turned her cross to face the earth, so she cannot find her way back to the house. It did not work. The road bends back on itself now. Cars die on it. The forest keeps what is hidden, and it has decided to keep me too.": "الربيع. قلبتُ صليبها نحو التراب كي لا تجد طريق العودة إلى البيت. لم ينجح الأمر. الطريق الآن ينحني عائداً إلى نفسه. السيارات تموت عليه. الغابة تحفظ ما هو مخفيّ، وقد قررت أن تُبقيني أنا أيضاً.", "Note on the door": "ملاحظة على الباب", "Diablo. If the porch light is on, she is awake. Do not look at her for long. Do not follow the tracks. Whatever you hear tonight, do not open the door. T.": "ديابلو. إذا كان ضوء الشرفة مضاءً فهي مستيقظة. لا تنظر إليها طويلاً. لا تتبع الآثار. مهما سمعتَ الليلة، لا تفتح الباب. ت.", "Examine door": "افحص الباب", "Close door": "أغلق الباب", "Open door": "افتح الباب", "I locked this. I remember locking it.": "أقفلتُ هذا. أذكر أنني أقفلته.", "Cold air. Wet earth. And the dark between the trees.": "هواء بارد. تراب رطب. والظلام بين الأشجار.", "Read the note": "اقرأ الملاحظة", "Look at the photo": "انظر إلى الصورة", "Tomas, smiling. And a woman with her head on his shoulder. Somebody carved a red X into her face, over and over.": "توماس مبتسماً. وامرأة تسند رأسها على كتفه. أحدهم حفر علامة X حمراء على وجهها، مراراً وتكراراً.", "That’s not anger. That’s someone trying to erase her.": "هذا ليس غضباً. هذا شخص يحاول محوها.", "Examine the trapdoor": "افحص الباب الأرضي", "A trapdoor, padlocked from this side. The wood is scratched. From underneath.": "باب أرضي، مقفل بقفل من هذا الجانب. الخشب مخدوش. من الأسفل.", "What was he keeping down there?": "ماذا كان يُخبّئ هناك في الأسفل؟", "Inspect fireplace": "افحص المدفأة", "Light the fire": "أشعل النار", "Cold ash and a rusted poker. I need wood. Dry wood, before dark.": "رماد بارد وسيخ صدئ. أحتاج إلى حطب. حطب جاف، قبل حلول الظلام.", "Pick up log": "التقط جذعاً", "That’s enough for the night. Back to the cabin.": "هذا يكفي لليلة. لنعد إلى الكوخ.", "Damp, but it will burn.": "رطب، لكنه سيحترق.", "Another one.": "واحد آخر.", "Take the can": "خذ العلبة", "Beans. Two winters past the date. I’m hungry enough.": "فاصولياء. انتهت صلاحيتها قبل شتاءين. أنا جائع بما يكفي.", "Heat the beans": "سخّن الفاصولياء", "The flame takes. It smells of metal and salt.": "اشتعلت الشعلة. رائحتها معدن وملح.", "Warm food. I need to sleep. Just a few hours.": "طعام دافئ. أحتاج إلى النوم. بضع ساعات فقط.", "Lie down": "استلقِ", "Examine chair": "افحص الكرسي", "I pushed this chair in last night. I’m certain.": "دفعتُ هذا الكرسي إلى الداخل ليلة أمس. أنا متأكد.", "Black glass and rain. The pines look closer than they did at dusk.": "زجاج أسود ومطر. تبدو الصنوبرات أقرب مما كانت عند الغسق.", "The trees lean in the wind. Nothing standing between them. I am sure of it.": "الأشجار تميل مع الريح. لا شيء واقفاً بينها. أنا متأكد من ذلك.", "My own reflection, and behind it, only dark.": "انعكاسي أنا، وخلفه الظلام فقط.", "The car, a pale shape in the rain. Nothing else.": "السيارة، شكل شاحب في المطر. لا شيء غير ذلك.", "Too high and too fogged to see anything useful.": "مرتفعة جداً ومغبّشة جداً بحيث لا أرى شيئاً مفيداً.", "Look outside": "انظر إلى الخارج", "I’m tired. That’s all. Tired. I need to see outside.": "أنا متعب. هذا كل شيء. متعب. أحتاج أن أرى الخارج.", "Read page": "اقرأ الصفحة", "He kept her things. They’re out there somewhere in the dark.": "احتفظ بأغراضها. إنها هناك في مكان ما في الظلام.", "Take shovel": "خذ المجرفة", "Rusted, but sound. I hope I’m wrong about this.": "صدئة، لكنها سليمة. آمل أن أكون مخطئاً في هذا.", "Try the car": "جرّب السيارة", "Pick up the music box": "التقط صندوق الموسيقى", "Take the scarf": "خذ الوشاح", "Take the shoe": "خذ الحذاء", "Take the ring": "خذ الخاتم", "A music box. Still playing, slow and out of tune. Who winds a music box in the middle of a forest?": "صندوق موسيقى. لا يزال يعزف، ببطء وبنغمات نشاز. من يُدير صندوق موسيقى في قلب الغابة؟", "Her scarf. Frozen stiff. It was tied to the branch, like someone wanted it found.": "وشاحها. متجمّد وجامد. كان مربوطاً بالغصن، كأن أحدهم أراده أن يُعثر عليه.", "A shoe. Small. Still laced. She was running. From the cabin, or toward it?": "حذاء. صغير. لا يزال مربوطاً. كانت تركض. من الكوخ، أم إليه؟", "A ring. Engraved inside: “T and M. Until the end.” He wasn’t joking.": "خاتم. منقوش في داخله: «ت و م. حتى النهاية.» لم يكن يمزح.", "That’s all of it. Everything he kept of her. The radio in the cabin was humming earlier. Maybe it knows more.": "هذا كل شيء. كل ما احتفظ به منها. كان الراديو في الكوخ يُصدر طنيناً قبل قليل. ربما يعرف أكثر.", "Turn the dial": "أدر القرص", "Clear branches": "أزل الأغصان", "Say her name": "انطق اسمها", "You need the shovel.": "تحتاج إلى المجرفة.", "Something is under here. Keep going.": "ثمة شيء تحت هنا. تابع.", "Did you hear that? Keep digging.": "هل سمعتَ ذلك؟ تابع الحفر.", "It catches. The room is warmer already. I need to eat something.": "اشتعلت. الغرفة أدفأ الآن. أحتاج إلى أن آكل شيئاً.", "Someone was standing right there. Right outside.": "كان أحدهم واقفاً هناك. في الخارج تماماً.", "I need to sleep. I’m not safe here, but I can’t stay awake.": "أحتاج إلى النوم. لستُ آمناً هنا، لكنني لا أستطيع البقاء مستيقظاً.", "Just a branch. It’s only a branch.": "مجرد غصن. إنه غصن فقط.", "[Something taps the glass]": "[شيء ما ينقر على الزجاج]", "[Slow footsteps in wet leaves]": "[خطوات بطيئة على أوراق مبللة]", "[A branch snaps, north of the cabin]": "[غصن ينكسر، شمال الكوخ]", "[Wood creaks on the porch]": "[خشب يئنّ على الشرفة]", "[Three slow knocks at the front door]": "[ثلاث طرقات بطيئة على الباب الأمامي]", "[The old radio turns itself on]": "[الراديو القديم يشتغل من تلقاء نفسه]", "…Diablo… she is awake… do not look at her…": "…ديابلو… إنها مستيقظة… لا تنظر إليها…", "[Knocking. From under the floor]": "[طرق. من تحت الأرضية]", "[Something drags along the outside wall]": "[شيء يُسحب على الجدار الخارجي]", "[Footsteps circle the cabin]": "[خطوات تدور حول الكوخ]", "[A whisper, almost words]": "[همس، يكاد يكون كلمات]", "Diablo… look at me.": "ديابلو… انظر إليّ.", "She stopped here. The brush has been piled up on purpose.": "توقفت هنا. الأغصان كُدّست عمداً.", "[Something sprints past you]": "[شيء يعدو بجانبك]", "[Breathing, right behind you]": "[أنفاس، خلفك تماماً]", "[A branch snaps close by]": "[غصن ينكسر قريباً]", "[A whisper behind you]": "[همس خلفك]", "[Footsteps keep pace with you]": "[خطوات تسير بمحاذاتك]", "[A scream, far away in the trees]": "[صرخة، بعيدة بين الأشجار]", "Did the door just close by itself? Okay. I need wood. I need a fire. Then I can think.": "هل أُغلق الباب من تلقاء نفسه للتو؟ حسناً. أحتاج إلى حطب. أحتاج إلى نار. بعدها أستطيع التفكير.", "No. No no no. Don’t look back.": "لا. لا لا لا. لا تنظر إلى الخلف.", "She was right there. Right there.": "كانت هناك. هناك تماماً.", "Keep moving. Just keep moving.": "واصل الحركة. فقط واصل الحركة.", "Now the fire.": "الآن النار.", "Boot prints. Leading into the trees. Mine, almost. But not mine.": "آثار حذاء. تؤدي إلى الأشجار. تكاد تكون آثاري. لكنها ليست لي.", "Tomas had to leave something behind. It has to be in the cabin.": "لا بد أن توماس ترك شيئاً خلفه. لا بد أنه في الكوخ.", "Left thumb walks. Right thumb looks. Walk to the cabin.": "الإبهام الأيسر للمشي. الإبهام الأيمن للنظر. امشِ نحو الكوخ.", "Game loaded.": "تم تحميل اللعبة.", "Saved": "تم الحفظ", "Save failed": "فشل الحفظ", "Save slot 1": "حفظ في الخانة 1", "Slot ": "خانة ", "Tap to begin": "المس للبدء", "Use": "استخدم", "Headphones recommended": "يُنصح باستخدام سماعات الرأس", "A man inherits a cabin. Something in the trees was waiting for him.": "رجل يرث كوخاً. وشيء بين الأشجار كان ينتظره.", "Loading": "جارٍ التحميل", "A psychological horror": "رعب نفسي", "New game": "لعبة جديدة", "Continue": "متابعة", "Load game": "تحميل لعبة", "Settings": "الإعدادات", "Master volume": "مستوى الصوت العام", "Music": "الموسيقى", "Sound effects": "المؤثرات الصوتية", "Voices": "الأصوات", "Brightness": "السطوع", "Look sensitivity": "حساسية النظر", "Language": "اللغة", "English": "English", "Diablo voice": "صوت ديابلو", "Maren voice": "صوت مارين", "Test Diablo": "جرّب ديابلو", "Test Maren": "جرّب مارين", "Auto (best match)": "تلقائي (الأنسب)", "Graphics quality": "جودة الرسومات", "Low": "منخفضة", "Medium": "متوسطة", "High": "عالية", "Options": "خيارات", "Subtitles": "الترجمة", "Shake": "اهتزاز الكاميرا", "Invert look": "عكس النظر", "Back": "رجوع", "Paused": "متوقف مؤقتاً", "Resume": "استئناف", "Slot 2": "خانة 2", "Slot 3": "خانة 3", "Quit to main menu": "الخروج إلى القائمة الرئيسية", "Close": "إغلاق", "The End": "النهاية", "Maren Hale was found": "عُثر على مارين هيل", "Thank you for playing The Forest.": "شكراً لأنك لعبتَ The Forest.", "Main menu": "القائمة الرئيسية", "This device could not start 3D graphics. Try Chrome and close other heavy tabs.": "تعذّر على هذا الجهاز تشغيل الرسومات ثلاثية الأبعاد. جرّب Chrome وأغلق علامات التبويب الثقيلة الأخرى.", "Voice catalogue": "كتالوج الأصوات", "Tap Play to hear a voice, then choose who it will be.": "اضغط «تشغيل» لتسمع الصوت، ثم اختر لمن سيكون.", "Play": "تشغيل", "No voices found for this language. Install voices in Android Settings, Text-to-speech.": "لا توجد أصوات لهذه اللغة. ثبّت أصواتاً من إعدادات أندرويد، تحويل النص إلى كلام.", "Credits: 3D models by their original Sketchfab artists (ghost, hands, cabin, forest and props). Licenses vary by model.": "الشكر: النماذج ثلاثية الأبعاد من فنانيها الأصليين على Sketchfab (الشبح واليدان والكوخ والغابة والأغراض). تختلف التراخيص حسب النموذج.", "Found": "عُثر عليه", "Maren’s hairbrush": "فرشاة شعر مارين", "Long dark hairs are still caught in the bristles.": "ما زالت شعرات طويلة داكنة عالقة في الفرشاة.", "Maren’s necklace": "قلادة مارين", "The clasp is bent. It didn’t fall off.": "المشبك معوجّ. لم تسقط من تلقاء نفسها.", "Maren’s watch": "ساعة مارين", "Stopped at twelve past three.": "متوقفة عند الثالثة واثنتي عشرة دقيقة.", "A photograph": "صورة", "Two women, arms around each other.": "امرأتان، كلٌّ منهما تحتضن الأخرى."});
+const CARG={g:null};
 /* ================= world objects ================= */
 const cabin=new T.Group();scene.add(cabin);
 const WINDOWS=[];
@@ -779,7 +783,7 @@ const shovel=new T.Group();
 
 /* ---------- car: an old muddy station wagon ---------- */
 (function(){
-  const car=new T.Group();car.position.set(3.4,0,12.5);car.rotation.y=0.12;scene.add(car);
+  const car=new T.Group();car.position.set(3.4,0,12.5);car.rotation.y=0.12;scene.add(car);CARG.g=car;
   const paint=M({color:0x32414a,map:texDirt}),mud=M({color:0x3a2e22}),rust=M({color:0x5a2e18}),tire=M({color:0x0a0a0b}),rim=M({color:0x5a5e62,specular:0x333333,shininess:20}),chrome=M({color:0x70747a,specular:0x555555,shininess:30});
   const glass=new T.MeshPhongMaterial({color:0x0b1014,transparent:true,opacity:.6,specular:0x556677,shininess:40,side:T.DoubleSide});
   car.add(mkBox(1.88,.58,4.5,paint,0,.66,0));
@@ -1487,12 +1491,15 @@ async function playPrologue(){
   await cine(async()=>{
     const f=$('fade');f.style.transition='none';f.classList.add('on');void f.offsetWidth;
     S.tod=S.todT=0;
+    if(CARG.g)CARG.g.visible=false;
     const wp=[];for(let z=72;z>=19;z-=13.25){const x=roadX(z);wp.push([x,hgt(x,z)+1.35,z]);}
+    wp.push([1.2,hgt(1.2,16.4)+1.35,16.4]);wp.push([3.0,hgt(3.0,12.2)+1.3,12.2]);
     const ahead=z=>[roadX(z-12),1.25,z-12];
+    const NW=wp.length;
     camCut(wp[0],ahead(wp[0][2]),72);
     $('dash').classList.add('on');CIN.sway=.014;
     await wait(300);fadeTo(false,1800);
-    const cam=(async()=>{for(let i=1;i<wp.length;i++)await camGo(wp[i],ahead(wp[i][2]),5);})();
+    const cam=(async()=>{for(let i=1;i<wp.length;i++){const last=i>=NW-2;await camGo(wp[i],last?[1.8,1.3,4]:ahead(wp[i][2]),last?3.4:5);}})();
     const talk=(async()=>{
       await wait(1400);
       sfxStatic(1.2);await L('radio','…flood watch for the northern valley until morning. Drivers are urged to avoid the back roads.');
@@ -1506,7 +1513,7 @@ async function playPrologue(){
     await L('elias','Come on. Come on…');
     sfxEngineDie();CIN.sway=0;await wait(2200);
     await L('elias','No. Not now. Not out here.');
-    await fadeTo(true,700);$('dash').classList.remove('on');
+    await fadeTo(true,700);$('dash').classList.remove('on');if(CARG.g)CARG.g.visible=true;
     camCut([7.2,1.7,20.5],[3.4,1.0,12.5],62);
     await fadeTo(false,900);
     camGo([5.4,1.55,16.2],[3.4,1.1,12.5],7,58);
@@ -1530,6 +1537,7 @@ async function playPrologue(){
     await L('elias','Nobody. Of course. Door, wood, fire, sleep. One thing at a time.');
     P.x=0;P.z=8.1;P.yaw=0;P.pitch=0;
   });
+  if(CARG.g)CARG.g.visible=true;
 }
 
 /* 4  A figure between the trees (third log) */
@@ -2341,14 +2349,8 @@ function buildForest(fg,tex){
   const get=n=>{const o=mInst(fg,n);if(o)toPhong(o);return o;};
   try{
     const t1=get('tree1'),t2=get('tree2'),cr=get('cracked'),fa=get('fallen'),b1=get('bush1'),b2=get('bush2'),gr=get('grass'),gv=get('grave');
-    const all=[];
-    all.push(...mScatter(t2,28,{d0:14,d1:118,s0:.9,s1:1.3,solid:2.2,sep:7,col:.35}));
-    all.push(...mScatter(t1,10,{d0:18,d1:110,s0:.9,s1:1.25,solid:3,sep:12,col:.45}));
     mScatter(cr,3,{d0:20,d1:80,s0:1,s1:1.3,solid:2,sep:20,col:.5});
     mScatter(fa,4,{d0:14,d1:90,s0:.9,s1:1.2,solid:1.5,sep:15});
-    mScatter(b1,5,{d0:10,d1:90,s0:.9,s1:1.3,sep:6});
-    mScatter(b2,6,{d0:10,d1:100,s0:.9,s1:1.4,sep:6});
-    mScatter(gr,24,{d0:9,d1:70,s0:.9,s1:1.6,sep:3,sink:.02});
     if(gv){gv.rotation.y=.4;grave.g.add(gv);GRV.m=gv;GRV.apply(S.stage);}
   }catch(e){}
   try{
@@ -2394,6 +2396,78 @@ function buildGround(tex){
   }catch(e){}
 }
 
+
+/* ---------- the whole forest from your models: full detail near the player, light versions far away ---------- */
+const FL={cells:[],on:false,f:0};
+function partsOf(tpl){tpl.updateMatrixWorld(true);const o=[];tpl.traverse(n=>{if(n.isMesh)o.push({g:n.geometry,m:n.material,mat:n.matrixWorld.clone()});});return o;}
+function makeInst(parts,mats){
+  return parts.map(p=>{
+    const im=new T.InstancedMesh(p.g,p.m,mats.length),t=new T.Matrix4();
+    mats.forEach((M,i)=>{t.multiplyMatrices(M,p.mat);im.setMatrixAt(i,t);});
+    im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.visible=false;scene.add(im);return im;
+  });
+}
+function buildFlora(lo,fg){
+  if(!lo)return;
+  toPhong(lo.scene);
+  const L=n=>{const o=mInst(lo,n);return o?partsOf(o):null;};
+  const H=n=>{const o=fg?mInst(fg,n):null;if(!o)return null;toPhong(o);return partsOf(o);};
+  const V={tree1:{lo:L('tree1'),hi:H('tree1')},tree2:{lo:L('tree2'),hi:H('tree2')},bush1:{lo:L('bush1')},bush2:{lo:L('bush2')},grass:{lo:L('grass')},cracked:{lo:L('cracked'),hi:H('cracked')},fallen:{lo:L('fallen')}};
+  if(!V.tree1.lo||!V.tree2.lo)return;
+  const CS=20,cells=new Map();
+  const add=(type,x,z,s,ry,y)=>{
+    const k=Math.floor(x/CS)+','+Math.floor(z/CS);let c=cells.get(k);
+    if(!c){c={x:(Math.floor(x/CS)+.5)*CS,z:(Math.floor(z/CS)+.5)*CS,list:{}};cells.set(k,c);}
+    const d=new T.Object3D();d.position.set(x,y===undefined?hgt(x,z)-.12:y,z);d.rotation.y=ry;d.scale.setScalar(s);d.updateMatrix();
+    (c.list[type]=c.list[type]||[]).push(d.matrix.clone());
+  };
+  const q=qf();
+  FT.trees.forEach((t,i)=>{
+    if(q<1&&i%10>=q*10)return;
+    const type=(i*7919%100)<28?'tree1':'tree2';
+    add(type,t.x,t.z,.62+(t.s-.75)*.5,t.rot);
+  });
+  /* undergrowth */
+  const spread=(type,n,minD,sc0,sc1,avoid)=>{
+    let k=0;for(let i=0;k<n*q&&i<n*30;i++){
+      const x=(R()-.5)*290,z=(R()-.5)*290;if(blocked(x,z)||Math.hypot(x,z+4)<minD)continue;
+      if(avoid&&nearTree(x,z,avoid))continue;
+      add(type,x,z,rr(sc0,sc1),R()*TAU,hgt(x,z)-.02);k++;
+    }
+  };
+  spread('bush1',120,9,.9,1.4,0);spread('bush2',110,9,.9,1.5,0);spread('grass',260,6,.9,1.8,0);
+  spread('cracked',26,16,.9,1.3,2);spread('fallen',16,12,.9,1.2,1.5);
+  cells.forEach(c=>{
+    const g={x:c.x,z:c.z,parts:[]};
+    Object.keys(c.list).forEach(type=>{
+      const v=V[type];if(!v||!v.lo)return;
+      g.parts.push({lo:makeInst(v.lo,c.list[type]),hi:v.hi?makeInst(v.hi,c.list[type]):null,type:type});
+    });
+    FL.cells.push(g);
+  });
+  PROCF.forEach(o=>{o.visible=false;});
+  FL.on=true;FL.n=cells.size;
+}
+function floraUpdate(dt){
+  if(!FL.on)return;
+  FL.f=(FL.f+1)%5;if(FL.f)return;
+  const px=camera.position.x,pz=camera.position.z;
+  camera.getWorldDirection(tmpV);let fx=tmpV.x,fz=tmpV.z;const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;
+  const FAR=104,NEAR=27;
+  for(const c of FL.cells){
+    const dx=c.x-px,dz=c.z-pz,d=Math.hypot(dx,dz);
+    let show=d-15<FAR;
+    if(show&&d>30&&(dx*fx+dz*fz)/d<-.3)show=false;
+    const hi=show&&d<NEAR&&CFG.quality>0;
+    for(const p of c.parts){
+      const wantHi=hi&&p.hi&&(p.type==='tree1'||p.type==='tree2'||p.type==='cracked');
+      const vl=show&&!wantHi;
+      if(p.lo[0].visible!==vl)p.lo.forEach(m=>{m.visible=vl;});
+      if(p.hi&&p.hi[0].visible!==wantHi)p.hi.forEach(m=>{m.visible=wantHi;});
+    }
+  }
+}
+
 /* ---------- the new ghost (skinned) ---------- */
 function buildGhost(gl){
   if(!gl)return;
@@ -2403,7 +2477,7 @@ function buildGhost(gl){
       if(o.isBone)bones.push(o);
       if(!o.isMesh)return;
       const old=o.material;
-      const m=new T.MeshBasicMaterial({map:old.map||null,color:0xd2d2d2,transparent:true,opacity:0,depthWrite:true,side:T.DoubleSide});
+      const m=new T.MeshBasicMaterial({map:old.map||null,color:0xd2d2d2,transparent:true,opacity:0,depthWrite:true,side:T.DoubleSide,skinning:true});
       if(m.map)m.map.anisotropy=2;
       GH.mats.push({m:m,o:.93});o.material=m;o.frustumCulled=false;
     });
@@ -2428,7 +2502,7 @@ function buildHands(gl,items){
   if(!gl)return;
   try{
     const root=gl.scene,bones={};
-    root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){o.frustumCulled=false;const s=o.material;o.material=new T.MeshPhongMaterial({map:s.map||null,color:s.color?s.color.clone():0xffffff,vertexColors:false,specular:0x1a1210,shininess:12,emissive:0x140d0a});}});
+    root.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){o.frustumCulled=false;const s=o.material;o.material=new T.MeshPhongMaterial({map:s.map||null,color:s.color?s.color.clone():0xffffff,vertexColors:false,specular:0x1a1210,shininess:12,emissive:0x140d0a,skinning:true});}});
     const B=n=>{const b=bones[NMN(n)];if(!b)throw new Error('bone '+n);return b;};
     const def=[
       {sh:'Bone_02',el:'Bone.001_03',end:'Bone.018_end_041',hand:'Bone.020_024',palm:'Bone.002_025',f:[['Bone.003_026','Bone.004_027','Bone.005_028'],['Bone.006_029','Bone.007_030','Bone.008_031'],['Bone.009_032','Bone.010_033','Bone.011_034'],['Bone.012_035','Bone.013_036','Bone.014_037']],th:['Bone.015_038','Bone.016_039','Bone.017_040'],ps:-1},
@@ -2445,7 +2519,7 @@ function buildHands(gl,items){
     /* size: the hand should be about 17 cm long */
     const a0=arms[0];const tip=B('Bone.008_end_049');
     const L=gpW(a0.palm).distanceTo(gpW(tip));
-        rig.scale.setScalar(.165/L);
+        rig.scale.setScalar(.125/L);
     hands.updateMatrixWorld(true);
     const inv=new T.Matrix4().copy(hands.matrixWorld).invert();
     const sm0=gpW(arms[0].sh).add(gpW(arms[1].sh)).multiplyScalar(.5).applyMatrix4(inv);
@@ -2461,7 +2535,7 @@ function buildHands(gl,items){
     HD.R.visible=false;HD.L.visible=false;HD.lens=lens;
     RIG.arms=arms;RIG.rig=rig;RIG.fl=fl;RIG.ok=true;RIG.t=0;RIG.cover=0;RIG.scr=0;RIG.scrIn=rr(18,30);RIG.cool=0;RIG.gv=false;RIG.curlL=.3;
     GLB.hands=true;HD.model=true;
-  }catch(e){RIG.ok=false;try{HD.R.visible=true;HD.L.visible=true;}catch(_){}}
+  }catch(e){RIG.ok=false;showErr('hands setup: '+(e&&e.message));try{HD.R.visible=true;HD.L.visible=true;}catch(_){}}
 }
 const _inv=new T.Matrix4();
 const P_=(x,y,z)=>new T.Vector3(x,y,z);
@@ -2546,7 +2620,7 @@ function rigAnim(dt){
   const zl=zw.clone().transformDirection(_inv.copy(M).invert());
   RIG.fl.quaternion.setFromUnitVectors(P_(0,0,1),zl);
 }
-function handAnimRig(dt){if(RIG.ok){try{rigAnim(dt);return true;}catch(e){RIG.ok=false;HD.R.visible=true;HD.L.visible=true;if(RIG.fl)RIG.fl.visible=false;}}return false;}
+function handAnimRig(dt){if(RIG.ok){try{rigAnim(dt);return true;}catch(e){showErr('hands anim: '+(e&&e.message));RIG.ok=false;HD.R.visible=true;HD.L.visible=true;if(RIG.fl)RIG.fl.visible=false;}}return false;}
 
 /* ---------- loader ---------- */
 function loadModels(){setTimeout(()=>{try{loadModels2();}catch(e){showErr('load: '+(e&&e.message));}},60);}
@@ -2554,11 +2628,11 @@ function loadModels2(){
   if(!T.GLTFLoader)return;
   const tex={};
   Promise.all([
-    loadGLB('cabin.glb'),loadGLB('items.glb'),loadGLB('forest.glb'),loadGLB('car.glb'),loadGLB('shed.glb'),loadGLB('ghost.glb'),loadGLB('hands.glb'),
+    loadGLB('cabin.glb'),loadGLB('items.glb'),loadGLB('forest.glb'),loadGLB('car.glb'),loadGLB('shed.glb'),loadGLB('ghost.glb'),loadGLB('hands.glb'),loadGLB('forest_lo.glb'),
     loadTex('wall.jpg',true,1,1),loadTex('photo_couple.jpg'),loadTex('photo_sisters.jpg'),loadTex('ground1.jpg',true),loadTex('ground2.jpg',true),loadTex('road.jpg',true),loadTex('moon.jpg')
   ]).catch(()=>[]).then(r=>{try{
     if(!r||!r.length)return;
-    const [cab,items,fg,car,shed,gh,hd,wall,couple,sisters,g1,g2,road,moon]=r;
+    const [cab,items,fg,car,shed,gh,hd,flo,wall,couple,sisters,g1,g2,road,moon]=r;
     Object.assign(tex,{wall,couple,sisters,g1,g2,road,moon});
     [cab,items,fg].forEach(g=>{if(g)toPhong(g.scene);});
     ITEMS_GL=items;
@@ -2569,6 +2643,7 @@ function loadModels2(){
     step(()=>{if(items)buildKeeps(items,tex);});
     step(()=>{if(items)buildSticks(items);});
     step(()=>buildForest(fg,tex));
+    step(()=>buildFlora(flo,fg));
     step(()=>buildProps(items,shed,car));
     step(()=>buildGhost(gh));
     step(()=>buildHands(hd,items));
@@ -2606,7 +2681,7 @@ function frameUpdate(dt){
     hands.rotation.set(0,0,-input.r*.04);
   }
   S.flick=Math.max(0,S.flick-dt);
-  handAnim(dt);mistUpdate(dt);
+  handAnim(dt);mistUpdate(dt);floraUpdate(dt);
   const gd=GH.alpha>.1?Math.hypot(P.x-GH.x,P.z-GH.z):99;
   let ti=S.torch&&!CIN.on&&S.mode==='play'?2.5:0;
   if(ti>0){
