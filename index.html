@@ -2622,13 +2622,50 @@ function rigAnim(dt){
 }
 function handAnimRig(dt){if(RIG.ok){try{rigAnim(dt);return true;}catch(e){showErr('hands anim: '+(e&&e.message));RIG.ok=false;HD.R.visible=true;HD.L.visible=true;if(RIG.fl)RIG.fl.visible=false;}}return false;}
 
+
+function buildOldHands(){
+  if(!T.GLTFLoader)return;
+  const ld=new T.GLTFLoader();
+  const mkSleeve=()=>{
+    const g=new T.Group(),mat=new T.MeshPhongMaterial({color:0x14181a,specular:0x050505,shininess:6});
+    const s=new T.Mesh(new T.CylinderGeometry(.062,.053,.17,14),mat);s.rotation.x=Math.PI/2;s.position.set(0,.0,.29);g.add(s);
+    const c=new T.Mesh(new T.CylinderGeometry(.057,.057,.022,14),new T.MeshPhongMaterial({color:0x22282b,specular:0x050505,shininess:6}));c.rotation.x=Math.PI/2;c.position.set(0,.004,.205);g.add(c);
+    return g;
+  };
+  const skin=()=>new T.MeshPhongMaterial({vertexColors:true,color:0xffffff,specular:0x1a1210,shininess:14});
+  const prep=(gl)=>{const m=gl.scene;m.traverse(o=>{if(o.isMesh){o.material=skin();o.frustumCulled=false;}});return m;};
+  ld.load('hand_L.glb',gl=>{
+    try{
+      const m=prep(gl);
+      HD.L.children.slice().forEach(c=>{c.visible=false;});
+      HD.L.add(m,mkSleeve());
+      HD.Lbase.set(-.17,-.2,-.4);HD.Lrot=[.3,.12,.04];HD.model=true;GLB.hands=true;
+    }catch(e){showErr('hand L: '+(e&&e.message));}
+  },undefined,()=>{showErr('missing file: hand_L.glb');});
+  ld.load('hand_R.glb',gl=>{
+    try{
+      const m=prep(gl);
+      HD.R.children.slice().forEach(c=>{c.visible=false;});
+      const inner=new T.Group();inner.rotation.y=Math.PI/2;HD.R.add(inner);inner.add(m,mkSleeve());
+      const metal=new T.MeshPhongMaterial({color:0x23272b,specular:0x555555,shininess:30}),rub=new T.MeshPhongMaterial({color:0x0e1012,specular:0x111111,shininess:8});
+      const body=new T.Mesh(new T.CylinderGeometry(.0165,.0175,.17,14),metal);body.rotation.z=Math.PI/2;body.position.set(.005,-.042,.012);inner.add(body);
+      for(const gx of [-.04,-.02,0.0,.02])inner.add(Object.assign(new T.Mesh(new T.CylinderGeometry(.0182,.0182,.004,14),rub),{rotation:new T.Euler(0,0,Math.PI/2),position:new T.Vector3(gx,-.042,.012)}));
+      const head=new T.Mesh(new T.CylinderGeometry(.0275,.0185,.032,16),rub);head.rotation.z=-Math.PI/2;head.position.set(.105,-.042,.012);inner.add(head);
+      const lens=new T.Mesh(new T.CircleGeometry(.0235,16),new T.MeshBasicMaterial({color:0x2a2a22}));lens.rotation.y=Math.PI/2;lens.position.set(.1215,-.042,.012);inner.add(lens);
+      HD.lens=lens;
+      HD.Rbase.set(.15,-.2,-.42);HD.Rrot=[.12,-.08,-.52];
+    }catch(e){showErr('hand R: '+(e&&e.message));}
+  },undefined,()=>{showErr('missing file: hand_R.glb');});
+}
+
 /* ---------- loader ---------- */
 function loadModels(){setTimeout(()=>{try{loadModels2();}catch(e){showErr('load: '+(e&&e.message));}},60);}
 function loadModels2(){
   if(!T.GLTFLoader)return;
+  buildOldHands();
   const tex={};
   Promise.all([
-    loadGLB('cabin.glb'),loadGLB('items.glb'),loadGLB('forest.glb'),loadGLB('car.glb'),loadGLB('shed.glb'),loadGLB('ghost.glb'),loadGLB('hands.glb'),loadGLB('forest_lo.glb'),
+    loadGLB('cabin.glb'),loadGLB('items.glb'),loadGLB('forest.glb'),loadGLB('car.glb'),loadGLB('shed.glb'),loadGLB('ghost.glb'),Promise.resolve(null),loadGLB('forest_lo.glb'),
     loadTex('wall.jpg',true,1,1),loadTex('photo_couple.jpg'),loadTex('photo_sisters.jpg'),loadTex('ground1.jpg',true),loadTex('ground2.jpg',true),loadTex('road.jpg',true),loadTex('moon.jpg')
   ]).catch(()=>[]).then(r=>{try{
     if(!r||!r.length)return;
@@ -2646,7 +2683,8 @@ function loadModels2(){
     step(()=>buildFlora(flo,fg));
     step(()=>buildProps(items,shed,car));
     step(()=>buildGhost(gh));
-    step(()=>buildHands(hd,items));
+    step(()=>{if(flo===null||!FL.on)showErr('forest: '+(flo?'not built':'forest_lo.glb missing'));});
+    [['cabin',cab],['items',items],['forest',fg],['car',car],['shed',shed],['ghost',gh]].forEach(a=>{if(!a[1])showErr('missing file: '+a[0]+'.glb');});
     step(()=>{KP.forEach((k,i)=>{k.g.visible=S.stage===ST.KEEPS&&!S.keeps[i];});});
     window.__assets={cab:!!cab,items:!!items,fg:!!fg,car:!!car,shed:!!shed,gh:!!gh,hd:!!hd,rig:RIG.ok};
   }catch(e){showErr('assets: '+(e&&e.message));}});
