@@ -1919,8 +1919,8 @@ const BR={on:false,t:0,w:null,face:false};
 function windowLook(w){
   S.night.seen.add(w[0]);S.winN++;sfxThump(w[1].x*2,w[1].z*2);refreshObj();
   if(S.winN===1){NB('elias',w[2]);}
-  else if(S.winN===2){branchScare(w);}
-  else{faceScare(w);}
+  else if(S.winN===2){ghostWin(w,false);}
+  else{ghostWin(w,true);}
 }
 function winPose(w){return{x:w[1].x+w[3]*1.0,y:w[1].y-.1,z:w[1].z+w[4]*1.0};}
 function branchScare(w){
@@ -1935,6 +1935,27 @@ function faceScare(w){
   faceProp.visible=true;faceProp.position.set(wp.x+w[3]*.55,w[1].y+.05,wp.z+w[4]*.55);faceProp.rotation.y=Math.atan2(w[3],w[4]);
   sfxScare();lightning();shake(.14);hurtPulse();flashScreen(.7,260,'#ffffff');S.flick=3;S.blink=1.5;
   setTimeout(()=>{faceProp.visible=false;S.lock=false;NB('elias','Someone was standing right there. Right outside.');setTimeout(()=>{if(S.stage===ST.NIGHT){setStage(ST.BED);NB('elias','I need to sleep. I’m not safe here, but I can’t stay awake.');}},3600);},1100);
+}
+
+/* the ghost shows in the window for a split second and is gone */
+function ghostWin(w,big){
+  const flash=(dist,hold,hard)=>{
+    const x=w[1].x+w[3]*dist,z=w[1].z+w[4]*dist;
+    if(GLB.ghost){ghostPlace(x,z,.98);GH.face=true;GH.stk=false;}
+    else{faceProp.visible=true;faceProp.position.set(x,w[1].y+.05,z);faceProp.rotation.y=Math.atan2(w[3],w[4]);}
+    if(hard){sfxShock();sfxWail();}else sfxScare();
+    shake(hard?.2:.12);hurtPulse();S.flick=hard?2.5:1.4;flashScreen(hard?.8:.55,150,'#ffffff');
+    setTimeout(()=>{GH.alpha=GH.target=0;faceProp.visible=false;},hold);
+  };
+  S.lock=!!big;
+  setTimeout(()=>flash(1.35,170,false),700);
+  if(big)setTimeout(()=>flash(.8,230,true),1900);
+  setTimeout(()=>{
+    S.lock=false;
+    if(!big){NB('elias',w[2]);return;}
+    NB('elias','Someone was standing right there. Right outside.');
+    setTimeout(()=>{if(S.stage===ST.NIGHT){setStage(ST.BED);NB('elias','I need to sleep. I’m not safe here, but I can’t stay awake.');}},3600);
+  },big?3000:1700);
 }
 function branchUpdate(dt){
   if(!BR.on)return;
