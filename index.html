@@ -2648,14 +2648,26 @@ function buildOldHands(){
       HD.R.children.slice().forEach(c=>{c.visible=false;});
       const inner=new T.Group();inner.rotation.y=Math.PI/2;HD.R.add(inner);inner.add(m,mkSleeve());
       const metal=new T.MeshPhongMaterial({color:0x23272b,specular:0x555555,shininess:30}),rub=new T.MeshPhongMaterial({color:0x0e1012,specular:0x111111,shininess:8});
-      const body=new T.Mesh(new T.CylinderGeometry(.0165,.0175,.17,14),metal);body.rotation.z=Math.PI/2;body.position.set(.005,-.042,.012);inner.add(body);
-      for(const gx of [-.04,-.02,0.0,.02])inner.add(Object.assign(new T.Mesh(new T.CylinderGeometry(.0182,.0182,.004,14),rub),{rotation:new T.Euler(0,0,Math.PI/2),position:new T.Vector3(gx,-.042,.012)}));
-      const head=new T.Mesh(new T.CylinderGeometry(.0275,.0185,.032,16),rub);head.rotation.z=-Math.PI/2;head.position.set(.105,-.042,.012);inner.add(head);
+      const TP=[];const body=new T.Mesh(new T.CylinderGeometry(.0165,.0175,.17,14),metal);body.rotation.z=Math.PI/2;body.position.set(.005,-.042,.012);inner.add(body);TP.push(body);
+      for(const gx of [-.04,-.02,0.0,.02]){const rg=new T.Mesh(new T.CylinderGeometry(.0182,.0182,.004,14),rub);rg.rotation.set(0,0,Math.PI/2);rg.position.set(gx,-.042,.012);inner.add(rg);TP.push(rg);}
+      const head=new T.Mesh(new T.CylinderGeometry(.0275,.0185,.032,16),rub);head.rotation.z=-Math.PI/2;head.position.set(.105,-.042,.012);inner.add(head);TP.push(head);
       const lens=new T.Mesh(new T.CircleGeometry(.0235,16),new T.MeshBasicMaterial({color:0x2a2a22}));lens.rotation.y=Math.PI/2;lens.position.set(.1215,-.042,.012);inner.add(lens);
-      HD.lens=lens;
+      HD.lens=lens;HD.inner=inner;HD.TP=TP;trySwapTorch();
       HD.Rbase.set(.15,-.2,-.42);HD.Rrot=[.12,-.08,-.52];
     }catch(e){showErr('hand R: '+(e&&e.message));}
   },undefined,()=>{showErr('missing file: hand_R.glb');});
+}
+
+
+function trySwapTorch(){
+  try{
+    if(!ITEMS_GL||!HD.inner||HD.swapped)return;
+    const f=mInst(ITEMS_GL,'flashlight');if(!f)return;
+    toPhong(f);HD.swapped=true;
+    HD.TP.forEach(o=>{o.visible=false;});
+    const w=new T.Group();w.add(f);w.rotation.y=Math.PI/2;w.position.set(.045,-.042,.012);w.scale.setScalar(1.05);
+    HD.inner.add(w);HD.lens.position.set(.1405,-.042,.012);HD.lens.scale.setScalar(.9);
+  }catch(e){showErr('torch: '+(e&&e.message));}
 }
 
 /* ---------- loader ---------- */
@@ -2672,7 +2684,7 @@ function loadModels2(){
     const [cab,items,fg,car,shed,gh,hd,flo,wall,couple,sisters,g1,g2,road,moon]=r;
     Object.assign(tex,{wall,couple,sisters,g1,g2,road,moon});
     [cab,items,fg].forEach(g=>{if(g)toPhong(g.scene);});
-    ITEMS_GL=items;
+    ITEMS_GL=items;trySwapTorch();
     let nerr=0;const step=(fn,nm)=>{try{fn();}catch(e){if(nerr++<2)showErr('asset step: '+(e&&e.message)+' @'+String(fn).slice(6,40));}};
     step(()=>buildGround(tex));
     step(()=>buildCabin(cab,tex));
