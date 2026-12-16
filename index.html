@@ -2191,7 +2191,7 @@ function toPhong(root){
   });
 }
 function nodeOf(gl,name){if(!gl||!gl.scene||!gl.scene.getObjectByName)return null;const o=gl.scene.getObjectByName(name);return o||null;}
-function inst(gl,name){const o=nodeOf(gl,name);if(!o)return null;const c=o.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);c.traverse(m=>{if(m.isMesh)m.frustumCulled=true;});return c;}
+function mInst(gl,name){const o=nodeOf(gl,name);if(!o)return null;const c=o.clone(true);c.position.set(0,0,0);c.rotation.set(0,0,0);c.scale.set(1,1,1);c.traverse(m=>{if(m.isMesh)m.frustumCulled=true;});return c;}
 function putModel(par,m,x,y,z,ry,s){if(!m)return null;m.position.set(x,y,z);m.rotation.y=ry||0;if(s){if(typeof s==='number')m.scale.setScalar(s);else m.scale.set(s[0],s[1],s[2]);}par.add(m);return m;}
 function hideBox(par,x0,x1,y0,y1,z0,z1){let n=0;par.children.forEach(c=>{const p=c.position;if(p.x>=x0&&p.x<=x1&&p.y>=y0&&p.y<=y1&&p.z>=z0&&p.z<=z1&&c.visible!==false){c.visible=false;n++;}});return n;}
 function groundOn(obj){obj.updateMatrixWorld(true);const b=new T.Box3().setFromObject(obj);obj.position.y-=b.min.y;}
@@ -2203,20 +2203,20 @@ function buildCabin(gl,tex){
   if(!gl)return;
   const T0=nodeOf(gl,'bed');
   const g=(fn)=>{try{fn();}catch(e){}};
-  g(()=>{const m=inst(gl,'bed');if(!m)return;hideBox(cabin,-4.8,-3.6,0,.9,-3.8,-1.5);putModel(cabin,m,-4.2,0,-2.6,0);});
-  g(()=>{const m=inst(gl,'table');if(!m)return;hideBox(cabin,.2,1.8,.3,.79,-.8,.2);putModel(cabin,m,1.0,0,-.3,0);});
-  g(()=>{const a=inst(gl,'chair'),b=inst(gl,'chair');if(!a||!b)return;chairA.children.forEach(c=>{c.visible=false;});chairB.children.forEach(c=>{c.visible=false;});chairA.add(a);chairB.add(b);});
-  g(()=>{const m=inst(gl,'sofa');if(!m)return;hideBox(cabin,1.8,4.0,.2,.9,3.0,3.8);putModel(cabin,m,2.9,0,3.4,0);});
-  g(()=>{const m=inst(gl,'stove');if(!m)return;hideBox(cabin,-1.3,-.4,0,1.2,-3.9,-3.3);putModel(cabin,m,-.85,0,-3.53,0);});
-  g(()=>{const m=inst(gl,'radio');if(!m)return;hideBox(cabin,1.3,1.7,.9,1.2,-3.8,-3.4);putModel(cabin,m,1.5,.9,-3.58,0);});
-  g(()=>{const m=inst(gl,'clock');if(!m)return;hideBox(cabin,-1.6,-1.1,1.9,2.3,-3.9,-3.75);putModel(cabin,m,-1.35,2.1,-3.84,0);});
-  g(()=>{const m=inst(gl,'door');if(!m)return;door.pivot.children.slice(0,2).forEach(c=>{c.visible=false;});door.pivot.add(m);m.scale.set(1.16/1.14,1,1);});
-  g(()=>{const m=inst(gl,'frame');if(!m)return;hideBox(cabin,1.8,2.4,1.5,2.1,-3.95,-3.7);putModel(cabin,m,2.1,1.8,-3.84,0);
+  g(()=>{const m=mInst(gl,'bed');if(!m)return;hideBox(cabin,-4.8,-3.6,0,.9,-3.8,-1.5);putModel(cabin,m,-4.2,0,-2.6,0);});
+  g(()=>{const m=mInst(gl,'table');if(!m)return;hideBox(cabin,.2,1.8,.3,.79,-.8,.2);putModel(cabin,m,1.0,0,-.3,0);});
+  g(()=>{const a=mInst(gl,'chair'),b=mInst(gl,'chair');if(!a||!b)return;chairA.children.forEach(c=>{c.visible=false;});chairB.children.forEach(c=>{c.visible=false;});chairA.add(a);chairB.add(b);});
+  g(()=>{const m=mInst(gl,'sofa');if(!m)return;hideBox(cabin,1.8,4.0,.2,.9,3.0,3.8);putModel(cabin,m,2.9,0,3.4,0);});
+  g(()=>{const m=mInst(gl,'stove');if(!m)return;hideBox(cabin,-1.3,-.4,0,1.2,-3.9,-3.3);putModel(cabin,m,-.85,0,-3.53,0);});
+  g(()=>{const m=mInst(gl,'radio');if(!m)return;hideBox(cabin,1.3,1.7,.9,1.2,-3.8,-3.4);putModel(cabin,m,1.5,.9,-3.58,0);});
+  g(()=>{const m=mInst(gl,'clock');if(!m)return;hideBox(cabin,-1.6,-1.1,1.9,2.3,-3.9,-3.75);putModel(cabin,m,-1.35,2.1,-3.84,0);});
+  g(()=>{const m=mInst(gl,'door');if(!m)return;door.pivot.children.slice(0,2).forEach(c=>{c.visible=false;});door.pivot.add(m);m.scale.set(1.16/1.14,1,1);});
+  g(()=>{const m=mInst(gl,'frame');if(!m)return;hideBox(cabin,1.8,2.4,1.5,2.1,-3.95,-3.7);putModel(cabin,m,2.1,1.8,-3.84,0);
     const pw=.37,ph=.55,asp=pw/ph;let mat;
     if(tex.couple){const t=tex.couple.clone();t.needsUpdate=true;const ia=tex.couple.image?tex.couple.image.width/tex.couple.image.height:1.1;t.repeat.set(Math.min(1,asp/ia),1);t.offset.set((1-t.repeat.x)/2+.04,0);mat=new T.MeshBasicMaterial({map:t,color:0xb4b0a6});}
     else mat=new T.MeshBasicMaterial({color:0x5a4a3a});
     const pl=new T.Mesh(new T.PlaneGeometry(pw,ph),mat);pl.position.set(2.1,1.8,-3.835);cabin.add(pl);});
-  g(()=>{const m=inst(gl,'shelf');if(!m)return;hideBox(cabin,-5.0,-4.6,.3,1.7,-1.1,0);hideBox(cabin,-4.45,-3.95,0,.7,-1.35,-.85);putModel(cabin,m,-4.88,0,-.55,Math.PI/2);addCol(-4.9,-4.25,-1.52,.42);ASSET.shelf=true;});
+  g(()=>{const m=mInst(gl,'shelf');if(!m)return;hideBox(cabin,-5.0,-4.6,.3,1.7,-1.1,0);hideBox(cabin,-4.45,-3.95,0,.7,-1.35,-.85);putModel(cabin,m,-4.88,0,-.55,Math.PI/2);addCol(-4.9,-4.25,-1.52,.42);ASSET.shelf=true;});
   g(()=>{
     const fl=nodeOf(gl,'floor');if(!fl)return;fl.updateMatrixWorld(true);
     const meshes=[];fl.traverse(o=>{if(o.isMesh)meshes.push(o);});
@@ -2236,7 +2236,7 @@ function placePages(items){
   /* all five pages lie on the boards of the bookcase (shelf local x along the case, y height, z depth) */
   const spots=[[-.55,1.4,.30,.35],[.45,1.65,.28,-.5],[-.25,.94,.3,.2],[.55,1.19,.3,-.3],[.05,.27,.3,.6]];
   spots.forEach((s,i)=>{
-    const p=inst(items,'paper');if(!p)return;toPhong(p);
+    const p=mInst(items,'paper');if(!p)return;toPhong(p);
     p.rotation.set(-Math.PI/2,0,s[3]);
     const wx=-4.88+s[2],wz=-.55-s[0];
     p.position.set(wx,s[1]+.006,wz);
@@ -2258,7 +2258,7 @@ function buildKeeps(items,tex){
   KP.forEach((k,i)=>{
     try{
       let m=null;
-      if(i<3){m=inst(items,nm[i]);if(!m)return;toPhong(m);m.scale.setScalar(sc[i]);m.rotation.x=rx[i];m.rotation.y=R()*TAU;m.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.material.emissive.setHex(0x1a1a1c);});}
+      if(i<3){m=mInst(items,nm[i]);if(!m)return;toPhong(m);m.scale.setScalar(sc[i]);m.rotation.x=rx[i];m.rotation.y=R()*TAU;m.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.material.emissive.setHex(0x1a1a1c);});}
       else{
         const g=new T.Group();
         const bd=new T.Mesh(new T.PlaneGeometry(.36,.3),new T.MeshBasicMaterial({color:0xcfc4a6}));bd.rotation.x=-Math.PI/2;g.add(bd);
@@ -2300,7 +2300,7 @@ function showItem(i,cb){
     if(photo){im.src='photo_sisters.jpg';ok=true;}
     else if(ITEMS_GL&&ivInit()){
       if(IV.obj){IV.sc.remove(IV.obj);IV.obj=null;}
-      const m=inst(ITEMS_GL,['hairbrush','necklace','watch'][i]);
+      const m=mInst(ITEMS_GL,['hairbrush','necklace','watch'][i]);
       if(m){
         toPhong(m);const w=new T.Group();w.add(m);
         w.updateMatrixWorld(true);const b=new T.Box3().setFromObject(w),sz=new T.Vector3();b.getSize(sz);const ctr=new T.Vector3();b.getCenter(ctr);
@@ -2318,7 +2318,7 @@ function showItem(i,cb){
 }
 
 /* ---------- forest ---------- */
-function scatter(tpl,count,o){
+function mScatter(tpl,count,o){
   if(!tpl)return[];
   const out=[];let tries=0;count=Math.max(1,Math.round(count*qf()));
   while(out.length<count&&tries<count*60){
@@ -2338,45 +2338,45 @@ function scatter(tpl,count,o){
 }
 function buildForest(fg,tex){
   if(!fg)return;
-  const get=n=>{const o=inst(fg,n);if(o)toPhong(o);return o;};
+  const get=n=>{const o=mInst(fg,n);if(o)toPhong(o);return o;};
   try{
     const t1=get('tree1'),t2=get('tree2'),cr=get('cracked'),fa=get('fallen'),b1=get('bush1'),b2=get('bush2'),gr=get('grass'),gv=get('grave');
     const all=[];
-    all.push(...scatter(t2,28,{d0:14,d1:118,s0:.9,s1:1.3,solid:2.2,sep:7,col:.35}));
-    all.push(...scatter(t1,10,{d0:18,d1:110,s0:.9,s1:1.25,solid:3,sep:12,col:.45}));
-    scatter(cr,3,{d0:20,d1:80,s0:1,s1:1.3,solid:2,sep:20,col:.5});
-    scatter(fa,4,{d0:14,d1:90,s0:.9,s1:1.2,solid:1.5,sep:15});
-    scatter(b1,5,{d0:10,d1:90,s0:.9,s1:1.3,sep:6});
-    scatter(b2,6,{d0:10,d1:100,s0:.9,s1:1.4,sep:6});
-    scatter(gr,24,{d0:9,d1:70,s0:.9,s1:1.6,sep:3,sink:.02});
+    all.push(...mScatter(t2,28,{d0:14,d1:118,s0:.9,s1:1.3,solid:2.2,sep:7,col:.35}));
+    all.push(...mScatter(t1,10,{d0:18,d1:110,s0:.9,s1:1.25,solid:3,sep:12,col:.45}));
+    mScatter(cr,3,{d0:20,d1:80,s0:1,s1:1.3,solid:2,sep:20,col:.5});
+    mScatter(fa,4,{d0:14,d1:90,s0:.9,s1:1.2,solid:1.5,sep:15});
+    mScatter(b1,5,{d0:10,d1:90,s0:.9,s1:1.3,sep:6});
+    mScatter(b2,6,{d0:10,d1:100,s0:.9,s1:1.4,sep:6});
+    mScatter(gr,24,{d0:9,d1:70,s0:.9,s1:1.6,sep:3,sink:.02});
     if(gv){gv.rotation.y=.4;grave.g.add(gv);GRV.m=gv;GRV.apply(S.stage);}
   }catch(e){}
   try{
-    const st=inst(fg,'__none__');
+    const st=mInst(fg,'__none__');
   }catch(e){}
 }
 function buildSticks(items){
   const st=nodeOf(items,'stick');if(!st)return;
   logs.forEach(l=>{
     l.g.children.slice().forEach(c=>{c.visible=false;});
-    const a=inst(items,'stick');toPhong(a);a.position.set(0,.09,0);a.scale.setScalar(1.1);l.g.add(a);
-    const b=inst(items,'stick');toPhong(b);b.position.set(.12,.1,.2);b.rotation.y=.7;b.scale.setScalar(.8);l.g.add(b);
+    const a=mInst(items,'stick');toPhong(a);a.position.set(0,.09,0);a.scale.setScalar(1.1);l.g.add(a);
+    const b=mInst(items,'stick');toPhong(b);b.position.set(.12,.1,.2);b.rotation.y=.7;b.scale.setScalar(.8);l.g.add(b);
   });
-  for(let i=0;i<3;i++){const f=fire.children[i];if(f)f.visible=false;const s=inst(items,'stick');toPhong(s);s.position.set([.15,-.1,0][i],.1,[0,.15,-.15][i]);s.rotation.set(0,i*1.05,0);s.scale.setScalar(.95);fire.add(s);}
+  for(let i=0;i<3;i++){const f=fire.children[i];if(f)f.visible=false;const s=mInst(items,'stick');toPhong(s);s.position.set([.15,-.1,0][i],.1,[0,.15,-.15][i]);s.rotation.set(0,i*1.05,0);s.scale.setScalar(.95);fire.add(s);}
 }
 function buildProps(items,shedGl,carGl){
   try{
-    const sv=inst(items,'shovel');
+    const sv=mInst(items,'shovel');
     if(sv){toPhong(sv);shovel.children.slice().forEach(c=>{c.visible=false;});shovel.add(sv);shovel.rotation.z=-.12;}
   }catch(e){}
   try{
     const sh=scene.children.find(o=>o.isGroup&&Math.abs(o.position.x+5.8)<.02&&Math.abs(o.position.z-16.5)<.02);
-    const m=inst(shedGl,'shed')||(shedGl&&shedGl.scene.children[0]&&shedGl.scene.children[0].clone(true));
+    const m=mInst(shedGl,'shed')||(shedGl&&shedGl.scene.children[0]&&shedGl.scene.children[0].clone(true));
     if(sh&&m){toPhong(m);sh.children.forEach(c=>{if(c!==shovel)c.visible=false;});sh.add(m);}
   }catch(e){}
   try{
     const car=scene.children.find(o=>o.isGroup&&Math.abs(o.position.x-3.4)<.02&&Math.abs(o.position.z-12.5)<.02);
-    const m=inst(carGl,'car')||(carGl&&carGl.scene.children[0]&&carGl.scene.children[0].clone(true));
+    const m=mInst(carGl,'car')||(carGl&&carGl.scene.children[0]&&carGl.scene.children[0].clone(true));
     if(car&&m){toPhong(m);car.children.forEach(c=>{c.visible=false;});m.rotation.y=Math.PI;car.add(m);}
   }catch(e){}
 }
@@ -2453,7 +2453,7 @@ function buildHands(gl,items){
     hands.updateMatrixWorld(true);
     arms.forEach(a=>{a.oL=a.end.worldToLocal(gpW(a.hand));a.sf=null;});
     /* flashlight */
-    const fl=inst(items,'flashlight');
+    const fl=mInst(items,'flashlight');
     if(!fl)throw new Error('no flashlight');
     toPhong(fl);
     const lens=new T.Mesh(new T.CircleGeometry(.02,14),new T.MeshBasicMaterial({color:0x2a2a22}));lens.position.z=.0915;fl.add(lens);
